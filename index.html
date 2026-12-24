@@ -16,7 +16,7 @@ main{padding:10px 12px;display:flex;flex-direction:column;gap:10px}
 .top{display:flex;gap:10px;padding:10px;align-items:flex-start}
 .top img{width:128px;aspect-ratio:460/215;border-radius:8px;object-fit:cover;background:var(--line);flex:none}
 .nm{font-weight:700;word-break:keep-all;overflow-wrap:anywhere}.price{margin-top:2px}.price b{color:var(--acc)}
-.meta{color:var(--sub);font-size:12.5px}.tags span{display:inline-block;font-size:11.5px;background:var(--accbg);border-radius:6px;padding:1px 6px;margin:3px 3px 0 0}
+.meta{color:var(--sub);font-size:12.5px}.gn{font-size:12.5px;color:var(--acc);word-break:keep-all;margin-top:1px}.tags span{display:inline-block;font-size:11.5px;background:var(--accbg);border-radius:6px;padding:1px 6px;margin:3px 3px 0 0}
 .row{display:flex;gap:5px;padding:0 10px 10px}
 .row button{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 4px;font-size:13.5px}
 .row button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
@@ -91,13 +91,13 @@ function render(){
  $('sum').textContent='본편 '+n+'개 · 쇼츠 '+S.shorts.length+'/3 · 원톱 '+(S.hero?nameOf(S.hero):'자동')+(notes?' · 코멘트 '+notes+'건':'');
 }
 function card(x){
- const[a,name,price,sale,pos,num,end,flags,intro]=x,on=S.main.has(a),noted=(D.noted||[]).includes(a);
+ const[a,name,price,sale,pos,num,end,flags,intro,genre]=x,on=S.main.has(a),noted=(D.noted||[]).includes(a);
  const img=el('img',{alt:'',loading:'lazy',src:'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/'+a+'/header.jpg'});
  img.onerror=()=>{if(!img.dataset.f){img.dataset.f=1;img.src='https://cdn.akamai.steamstatic.com/steam/apps/'+a+'/header.jpg'}else{img.replaceWith(el('div',{style:'width:128px;aspect-ratio:460/215;border-radius:8px;background:var(--accbg);display:grid;place-items:center;flex:none'},'🎮'))}};
  const tags=el('div',{cls:'tags'});for(const f of (flags||''))if(FL[f])tags.append(el('span',{},FL[f]));
  if(a===S.hero)tags.append(el('span',{},'⭐ 원톱'));if(a===S.thumb)tags.append(el('span',{},'🖼 썸네일'));
  if(S.notes[a]!==undefined?S.notes[a]:noted)tags.append(el('span',{},'💬 코멘트'+(S.notes[a]!==undefined?' (새로 씀)':' 있음')));
- const info=el('div',{style:'flex:1;min-width:0'},el('div',{cls:'nm'},name),el('div',{cls:'price'},el('b',{},'-'+sale+'% '),won(price)),
+ const info=el('div',{style:'flex:1;min-width:0'},el('div',{cls:'nm'},name),genre?el('div',{cls:'gn'},genre.split('·').map(t=>'#'+t.replace(/ /g,'\u00a0')).join(' ')):null,el('div',{cls:'price'},el('b',{},'-'+sale+'% '),won(price)),
   el('div',{cls:'meta'},'리뷰 '+num.toLocaleString('ko-KR')+'개 · 긍정 '+pos+'%'+(end?' · '+endText(end):'')),tags);
  const c=el('article',{cls:'card'+(on?' on':'')},el('div',{cls:'top',on:()=>{open=open===a?-1:a;render()}},img,info));
  const si=S.shorts.indexOf(a);
