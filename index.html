@@ -1,0 +1,140 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>찜먹 조작판</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#f4f5fa;--card:#fff;--ink:#161c33;--sub:#5d6680;--line:#dfe3ee;--acc:#5b45e8;--accbg:#efedff;--ok:#1d8a4e;--warn:#c2410c}
+@media (prefers-color-scheme:dark){:root{--bg:#12141c;--card:#1c1f2b;--ink:#eef0f7;--sub:#9aa3bb;--line:#2c3142;--accbg:#2a2550}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding-bottom:150px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 12px 6px;border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0}.sub{color:var(--sub);font-size:12.5px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px}.chips button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:5px 11px;font-size:13px}
+.chips button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+main{padding:10px 12px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.card.on{border:2px solid var(--acc)}
+.top{display:flex;gap:10px;padding:10px;align-items:flex-start}
+.top img{width:128px;aspect-ratio:460/215;border-radius:8px;object-fit:cover;background:var(--line);flex:none}
+.nm{font-weight:700;word-break:keep-all;overflow-wrap:anywhere}.price{margin-top:2px}.price b{color:var(--acc)}
+.meta{color:var(--sub);font-size:12.5px}.tags span{display:inline-block;font-size:11.5px;background:var(--accbg);border-radius:6px;padding:1px 6px;margin:3px 3px 0 0}
+.row{display:flex;gap:5px;padding:0 10px 10px}
+.row button{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 4px;font-size:13.5px}
+.row button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.more{padding:0 10px 10px;font-size:13.5px}.more textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit;background:var(--bg);color:var(--ink)}
+.intro{margin:0 0 8px;color:var(--ink)}a{color:var(--acc)}
+#shortsBox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+#shortsBox h3{margin:0 0 6px;font-size:15px}.sl{display:flex;align-items:center;gap:6px;padding:4px 0}.sl span{flex:1;word-break:keep-all}
+.sl button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;width:36px;height:32px}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+footer .sum{font-size:13px;color:var(--sub);margin-bottom:6px}footer label{font-size:14px;display:flex;gap:6px;align-items:center;margin-bottom:8px}
+footer button{width:100%;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:700;background:var(--acc);color:#fff}
+footer button:disabled{opacity:.45}.err{color:var(--warn);font-size:13px;margin-bottom:6px}
+.empty{padding:40px 16px;text-align:center;color:var(--sub)}
+</style></head><body>
+<header><h1>찜먹 조작판 · 아침 후보</h1><div class=sub id=hsub></div><div class=chips id=chips></div></header>
+<main id=main><div class=empty>후보를 불러오는 중이에요…</div></main>
+<footer><div class=sum id=sum></div><div class=err id=err></div>
+<label><input type=checkbox id=confirm> 이대로 확정 (안 누르면 반영만 하고 08:30에 확정돼요)</label>
+<button id=send>PC로 보내기</button></footer>
+<script>
+"use strict";
+const tg=window.Telegram&&Telegram.WebApp; if(tg){tg.ready();tg.expand()}
+const $=id=>document.getElementById(id);
+const FL={P:'🔥 인기작',I:'💎 숨은 인디',C:'💸 1만 원 미만',L:'📉 역대 최저가'};
+const FILTERS=[['all','전체'],['on','고른 것'],['P','🔥'],['I','💎'],['C','💸'],['L','📉 역대 최저']];
+let D,S,filter='all',open=-1;
+function el(tag,attrs,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs||{})){if(k==='on')e.onclick=v;else if(k==='cls')e.className=v;else e.setAttribute(k,v)}for(const c of kids)if(c!=null)e.append(c);return e}
+const won=n=>n.toLocaleString('ko-KR')+'원';
+function endText(ts){if(!ts)return '';const d=new Date(ts*1000),k=new Date(d.getTime()+9*3600e3);return (k.getUTCMonth()+1)+'/'+k.getUTCDate()+' '+String(k.getUTCHours()).padStart(2,'0')+'시까지'}
+async function unpack(s){
+ s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
+ const bin=Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+ const st=new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'));
+ return JSON.parse(await new Response(st).text());
+}
+function hashParam(){const h=location.hash.slice(1);for(const part of h.split('&')){if(part.startsWith('p='))return part.slice(2)}return null}
+function valid(d){
+ if(!d||d.v!==11||typeof d.run!=='string'||typeof d.nonce!=='string'||!Array.isArray(d.items))return false;
+ return d.items.every(x=>Array.isArray(x)&&Number.isInteger(x[0])&&typeof x[1]==='string');
+}
+async function load(){
+ const p=hashParam();
+ try{ if(!p)throw 0; D=await unpack(p); if(!valid(D))throw 0 }
+ catch(e){ $('main').innerHTML='';$('main').append(el('div',{cls:'empty'},'후보 자료가 없어요. 텔레그램의 오늘 조작판 버튼으로 다시 열어 주세요.'));$('send').disabled=true;return }
+ const ids=new Set(D.items.map(x=>x[0]));
+ S={main:new Set((D.main||[]).filter(a=>ids.has(a))),shorts:(D.shorts||[]).filter(a=>ids.has(a)).slice(0,3),hero:ids.has(D.hero)?D.hero:null,thumb:ids.has(D.thumb)?D.thumb:null,notes:{}};
+ const key='jjim.v11.'+D.nonce; try{const sv=JSON.parse(localStorage.getItem(key)||'null'); if(sv){S={main:new Set(sv.main.filter(a=>ids.has(a))),shorts:sv.shorts.filter(a=>ids.has(a)),hero:sv.hero,thumb:sv.thumb,notes:sv.notes||{}}}}catch{}
+ S.key=key; render();
+}
+function save(){try{localStorage.setItem(S.key,JSON.stringify({main:[...S.main],shorts:S.shorts,hero:S.hero,thumb:S.thumb,notes:S.notes}))}catch{}}
+function toggle(a){
+ if(S.main.has(a)){S.main.delete(a);S.shorts=S.shorts.filter(x=>x!==a);if(S.hero===a)S.hero=null;if(S.thumb===a)S.thumb=null}
+ else S.main.add(a); changed();
+}
+function setHero(a){ if(S.hero===a){S.hero=null;S.thumb=null}else{S.hero=a;S.thumb=a;S.main.add(a);if(!S.shorts.includes(a)){S.shorts=[a,...S.shorts].slice(0,3)}else{S.shorts=[a,...S.shorts.filter(x=>x!==a)]}} changed() }
+function setThumb(a){ S.thumb=S.thumb===a?null:a; if(S.thumb)S.main.add(a); changed() }
+function setShort(a){ if(S.shorts.includes(a))S.shorts=S.shorts.filter(x=>x!==a); else{ if(S.shorts.length>=3){msg('쇼츠는 3개까지예요. 하나를 먼저 빼 주세요.');return} S.shorts.push(a);S.main.add(a)} changed() }
+function move(i,d){const j=i+d;if(j<0||j>=S.shorts.length)return;[S.shorts[i],S.shorts[j]]=[S.shorts[j],S.shorts[i]];changed()}
+function changed(){save();render();tg&&tg.HapticFeedback&&tg.HapticFeedback.selectionChanged()}
+function msg(t){$('err').textContent=t;setTimeout(()=>{if($('err').textContent===t)$('err').textContent=''},3500)}
+const nameOf=a=>(D.items.find(x=>x[0]===a)||[0,String(a)])[1];
+function render(){
+ $('hsub').textContent=D.run+' · 후보 '+D.items.length+'개 · 스팀 공개 정보만 표시';
+ $('chips').replaceChildren(...FILTERS.map(([k,t])=>el('button',{cls:filter===k?'on':'',on:()=>{filter=k;render()}},t)));
+ const list=D.items.filter(x=>filter==='all'||(filter==='on'?S.main.has(x[0]):(x[7]||'').includes(filter)));
+ const box=el('div',{id:'shortsBox'},el('h3',{},'🎬 쇼츠 순서 ('+S.shorts.length+'/3)'));
+ if(!S.shorts.length)box.append(el('div',{cls:'meta'},'카드의 🎬 버튼으로 넣어요. 원톱은 자동으로 1번이 돼요.'));
+ S.shorts.forEach((a,i)=>box.append(el('div',{cls:'sl'},el('b',{},(i+1)+'.'),el('span',{},nameOf(a)),el('button',{on:()=>move(i,-1),'aria-label':'위로'},'▲'),el('button',{on:()=>move(i,1),'aria-label':'아래로'},'▼'))));
+ const cards=list.map((x,ix)=>card(x));
+ $('main').replaceChildren(box,...(cards.length?cards:[el('div',{cls:'empty'},'이 조건의 게임이 없어요.')]));
+ const n=S.main.size,notes=Object.keys(S.notes).length;
+ $('sum').textContent='본편 '+n+'개 · 쇼츠 '+S.shorts.length+'/3 · 원톱 '+(S.hero?nameOf(S.hero):'자동')+(notes?' · 코멘트 '+notes+'건':'');
+}
+function card(x){
+ const[a,name,price,sale,pos,num,end,flags,intro]=x,on=S.main.has(a),noted=(D.noted||[]).includes(a);
+ const img=el('img',{alt:'',loading:'lazy',src:'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/'+a+'/header.jpg'});
+ img.onerror=()=>{if(!img.dataset.f){img.dataset.f=1;img.src='https://cdn.akamai.steamstatic.com/steam/apps/'+a+'/header.jpg'}else{img.replaceWith(el('div',{style:'width:128px;aspect-ratio:460/215;border-radius:8px;background:var(--accbg);display:grid;place-items:center;flex:none'},'🎮'))}};
+ const tags=el('div',{cls:'tags'});for(const f of (flags||''))if(FL[f])tags.append(el('span',{},FL[f]));
+ if(a===S.hero)tags.append(el('span',{},'⭐ 원톱'));if(a===S.thumb)tags.append(el('span',{},'🖼 썸네일'));
+ if(S.notes[a]!==undefined?S.notes[a]:noted)tags.append(el('span',{},'💬 코멘트'+(S.notes[a]!==undefined?' (새로 씀)':' 있음')));
+ const info=el('div',{style:'flex:1;min-width:0'},el('div',{cls:'nm'},name),el('div',{cls:'price'},el('b',{},'-'+sale+'% '),won(price)),
+  el('div',{cls:'meta'},'리뷰 '+num.toLocaleString('ko-KR')+'개 · 긍정 '+pos+'%'+(end?' · '+endText(end):'')),tags);
+ const c=el('article',{cls:'card'+(on?' on':'')},el('div',{cls:'top',on:()=>{open=open===a?-1:a;render()}},img,info));
+ const si=S.shorts.indexOf(a);
+ c.append(el('div',{cls:'row'},
+  el('button',{cls:on?'on':'',on:()=>toggle(a)},on?'☑ 본편':'☐ 본편'),
+  el('button',{cls:a===S.hero?'on':'',on:()=>setHero(a)},'⭐ 원톱'),
+  el('button',{cls:si>=0?'on':'',on:()=>setShort(a)},si>=0?'🎬 '+(si+1):'🎬 쇼츠'),
+  el('button',{cls:a===S.thumb?'on':'',on:()=>setThumb(a)},'🖼'),
+  el('button',{cls:open===a?'on':'',on:()=>{open=open===a?-1:a;render()}},'💬')));
+ if(open===a){
+  const ta=el('textarea',{maxlength:'300',placeholder:noted?'이미 저장된 코멘트가 있어요. 새로 쓰면 바뀌어요. (비우고 저장 = 그대로)':'해 본 소감을 편하게 써 주세요 (300자까지). 대본에 반영돼요.'});
+  ta.value=typeof S.notes[a]==='string'?S.notes[a]:'';
+  const box=el('div',{cls:'more'});
+  if(intro)box.append(el('p',{cls:'intro'},intro));
+  box.append(el('div',{cls:'meta',style:'margin-bottom:6px'},el('a',{href:'https://store.steampowered.com/app/'+a+'/',target:'_blank',rel:'noopener noreferrer'},'스팀 상점에서 영상·소개 보기 ↗')));
+  box.append(ta,el('div',{cls:'row',style:'padding:6px 0 0'},
+   el('button',{on:()=>{const v=ta.value.trim();if(v){S.notes[a]=v;S.main.add(a)}else delete S.notes[a];open=-1;changed()}},'코멘트 저장'),
+   noted?el('button',{on:()=>{S.notes[a]=null;open=-1;changed()}},'저장된 코멘트 지우기'):null,
+   el('button',{on:()=>{open=-1;render()}},'닫기')));
+  c.append(box);
+ }
+ return c;
+}
+function packet(){
+ const init=new Set(D.main||[]);
+ return {v:1,kind:'picks',run:D.run,ver:D.ver,nonce:D.nonce,
+  set:[...S.main].filter(a=>!init.has(a)),unset:[...init].filter(a=>!S.main.has(a)),
+  hero:S.hero,shorts:S.shorts.filter(a=>S.main.has(a)),thumb:S.thumb&&S.main.has(S.thumb)?S.thumb:null,
+  notes:Object.fromEntries(Object.entries(S.notes)),confirm:$('confirm').checked};
+}
+$('send').onclick=()=>{
+ if(!D)return;
+ if(S.main.size<5)return msg('본편은 5개 이상 골라 주세요.');
+ const data=JSON.stringify(packet());
+ if(new TextEncoder().encode(data).length>4096)return msg('코멘트가 너무 길어요. 조금 줄이거나 나눠서 보내 주세요.');
+ if(!tg||!tg.sendData||!tg.initData&&tg.platform==='unknown'){console.log('sendData',data);return msg('텔레그램 밖에서는 보낼 수 없어요 (미리보기).')}
+ try{localStorage.removeItem(S.key)}catch{} tg.sendData(data);
+};
+load();
+</script></body></html>
