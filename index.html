@@ -29,17 +29,26 @@ footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:
 footer .sum{font-size:13px;color:var(--sub);margin-bottom:6px}footer label{font-size:14px;display:flex;gap:6px;align-items:center;margin-bottom:8px}
 footer button{width:100%;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:700;background:var(--acc);color:#fff}
 footer button:disabled{opacity:.45}.err{color:var(--warn);font-size:13px;margin-bottom:6px}
+.bd{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.bd.on{border:2px solid var(--acc)}
+.bd .k{font-size:12.5px;color:var(--acc);font-weight:700}.bd h3{margin:2px 0 4px;font-size:17px;word-break:keep-all}.bd p{margin:0 0 8px;font-size:14px;word-break:keep-all}
+.th{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}.th div{font-size:11.5px;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}.th img{width:100%;aspect-ratio:460/215;object-fit:cover;border-radius:7px;background:var(--line);display:block;margin-bottom:3px}
+.bd ol{margin:0 0 8px;padding-left:22px;font-size:13.5px}.bd li{padding:1px 0}.bd .go{width:100%;border:1px solid var(--acc);background:var(--accbg);color:var(--ink);border-radius:10px;padding:10px;font-size:15px;font-weight:700}.bd.on .go{background:var(--acc);color:#fff}
+.sec{font-weight:700;margin:6px 2px -2px}
 .empty{padding:40px 16px;text-align:center;color:var(--sub)}
+.mode{border-radius:10px;padding:8px 10px;margin:8px 0 2px;font-size:14.5px;font-weight:700;background:#1d8a4e;color:#fff}.mode.t{background:#f5b301;color:#2a1e00}
+.seen{color:var(--warn);font-size:12.5px}.buzz{font-size:12.5px;margin-top:1px;word-break:keep-all}.row button.ic{flex:.62}
 </style></head><body>
-<header><h1>찜먹 조작판 · 아침 후보</h1><div class=sub id=hsub></div><div class=chips id=chips></div></header>
+<header><h1>찜먹 게임 고르기</h1><div class="mode t" id=mode>불러오는 중</div><div class=sub id=hsub></div><div class=chips id=chips></div></header>
 <main id=main><div class=empty>후보를 불러오는 중이에요…</div></main>
 <footer><div class=sum id=sum></div><div class=err id=err></div>
-<label><input type=checkbox id=confirm> 이대로 확정 (안 누르면 반영만 하고 08:30에 확정돼요)</label>
+<label><input type=checkbox id=confirm> <span>이대로 확정 (체크 안 하면 반영만 하고 아침 8시 30분에 확정돼요)</span></label>
 <button id=send>PC로 보내기</button></footer>
 <script>
 "use strict";
 const tg=window.Telegram&&Telegram.WebApp; if(tg){tg.ready();tg.expand()}
 const $=id=>document.getElementById(id);
+const dayText=()=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(D.run);if(!m)return D.run;return +m[2]+'/'+ +m[3]+'('+'일월화수목금토'[new Date(Date.UTC(+m[1],m[2]-1,+m[3])).getUTCDay()]+')'};
+const real=()=>D.real===1;
 const FL={P:'🔥 인기작',I:'💎 숨은 인디',C:'💸 1만 원 미만',L:'📉 역대 최저가'};
 const FILTERS=[['all','전체'],['on','고른 것'],['P','🔥'],['I','💎'],['C','💸'],['L','📉 역대 최저']];
 let D,S,filter='all',open=-1;
@@ -62,11 +71,12 @@ async function load(){
  try{ if(!p)throw 0; D=await unpack(p); if(!valid(D))throw 0 }
  catch(e){ $('main').innerHTML='';$('main').append(el('div',{cls:'empty'},'후보 자료가 없어요. 텔레그램의 오늘 조작판 버튼으로 다시 열어 주세요.'));$('send').disabled=true;return }
  const ids=new Set(D.items.map(x=>x[0]));
- S={main:new Set((D.main||[]).filter(a=>ids.has(a))),shorts:(D.shorts||[]).filter(a=>ids.has(a)).slice(0,3),hero:ids.has(D.hero)?D.hero:null,thumb:ids.has(D.thumb)?D.thumb:null,notes:{}};
- const key='jjim.v11.'+D.nonce; try{const sv=JSON.parse(localStorage.getItem(key)||'null'); if(sv){S={main:new Set(sv.main.filter(a=>ids.has(a))),shorts:sv.shorts.filter(a=>ids.has(a)),hero:sv.hero,thumb:sv.thumb,notes:sv.notes||{}}}}catch{}
+ S={main:new Set((D.main||[]).filter(a=>ids.has(a))),shorts:(D.shorts||[]).filter(a=>ids.has(a)).slice(0,3),hero:ids.has(D.hero)?D.hero:null,thumb:ids.has(D.thumb)?D.thumb:null,notes:{},later:new Set((D.later||[]).filter(a=>ids.has(a)))};
+ const key='jjim.v11.'+D.nonce; try{const sv=JSON.parse(localStorage.getItem(key)||'null'); if(sv){S={main:new Set(sv.main.filter(a=>ids.has(a))),shorts:sv.shorts.filter(a=>ids.has(a)),hero:sv.hero,thumb:sv.thumb,notes:sv.notes||{},later:new Set((sv.later||[]).filter(a=>ids.has(a)))}}}catch{}
+ D.bundles=goodBundles(); try{const sv=JSON.parse(localStorage.getItem(key)||'null');if(sv&&D.bundles[sv.bundle-1])S.bundle=sv.bundle}catch{}
  S.key=key; render();
 }
-function save(){try{localStorage.setItem(S.key,JSON.stringify({main:[...S.main],shorts:S.shorts,hero:S.hero,thumb:S.thumb,notes:S.notes}))}catch{}}
+function save(){try{localStorage.setItem(S.key,JSON.stringify({main:[...S.main],shorts:S.shorts,hero:S.hero,thumb:S.thumb,notes:S.notes,bundle:S.bundle||null,later:[...S.later]}))}catch{}}
 function toggle(a){
  if(S.main.has(a)){S.main.delete(a);S.shorts=S.shorts.filter(x=>x!==a);if(S.hero===a)S.hero=null;if(S.thumb===a)S.thumb=null}
  else S.main.add(a); changed();
@@ -74,44 +84,61 @@ function toggle(a){
 function setHero(a){ if(S.hero===a){S.hero=null;S.thumb=null}else{S.hero=a;S.thumb=a;S.main.add(a);if(!S.shorts.includes(a)){S.shorts=[a,...S.shorts].slice(0,3)}else{S.shorts=[a,...S.shorts.filter(x=>x!==a)]}} changed() }
 function setThumb(a){ S.thumb=S.thumb===a?null:a; if(S.thumb)S.main.add(a); changed() }
 function setShort(a){ if(S.shorts.includes(a))S.shorts=S.shorts.filter(x=>x!==a); else{ if(S.shorts.length>=3){msg('쇼츠는 3개까지예요. 하나를 먼저 빼 주세요.');return} S.shorts.push(a);S.main.add(a)} changed() }
+function setLater(a){S.later.has(a)?S.later.delete(a):S.later.add(a);changed()}
 function move(i,d){const j=i+d;if(j<0||j>=S.shorts.length)return;[S.shorts[i],S.shorts[j]]=[S.shorts[j],S.shorts[i]];changed()}
 function changed(){save();render();tg&&tg.HapticFeedback&&tg.HapticFeedback.selectionChanged()}
 function msg(t){$('err').textContent=t;setTimeout(()=>{if($('err').textContent===t)$('err').textContent=''},3500)}
+const imgUrl=a=>{const h=(D.img||{})[a];return 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/'+a+'/'+(typeof h==='string'&&/^[\w\/.-]+$/.test(h)&&!h.includes('..')?h:'header.jpg')};
 const nameOf=a=>(D.items.find(x=>x[0]===a)||[0,String(a)])[1];
 function render(){
- $('hsub').textContent=D.run+' · 후보 '+D.items.length+'개 · 스팀 공개 정보만 표시';
+ $('mode').className='mode'+(real()?'':' t');
+ $('mode').textContent=real()?'🎬 실제 '+dayText()+' 영상에 들어가요':'🧪 시험이에요. 영상에 안 들어가요';
+ $('send').textContent=real()?dayText()+' 영상으로 보내기':'시험으로 보내기';
+ $('hsub').textContent='후보 '+D.items.length+'개';
  $('chips').replaceChildren(...FILTERS.map(([k,t])=>el('button',{cls:filter===k?'on':'',on:()=>{filter=k;render()}},t)));
  const list=D.items.filter(x=>filter==='all'||(filter==='on'?S.main.has(x[0]):(x[7]||'').includes(filter)));
  const box=el('div',{id:'shortsBox'},el('h3',{},'🎬 쇼츠 순서 ('+S.shorts.length+'/3)'));
  if(!S.shorts.length)box.append(el('div',{cls:'meta'},'카드의 🎬 버튼으로 넣어요. 원톱은 자동으로 1번이 돼요.'));
  S.shorts.forEach((a,i)=>box.append(el('div',{cls:'sl'},el('b',{},(i+1)+'.'),el('span',{},nameOf(a)),el('button',{on:()=>move(i,-1),'aria-label':'위로'},'▲'),el('button',{on:()=>move(i,1),'aria-label':'아래로'},'▼'))));
  const cards=list.map((x,ix)=>card(x));
- $('main').replaceChildren(box,...(cards.length?cards:[el('div',{cls:'empty'},'이 조건의 게임이 없어요.')]));
+ const bs=filter==='all'&&D.bundles.length?[...D.bundles.map(bundleBox),el('div',{cls:'sec'},'직접 고르기 · 바꾸기')]:[];
+ $('main').replaceChildren(...bs,box,...(cards.length?cards:[el('div',{cls:'empty'},'이 조건의 게임이 없어요.')]));
  const n=S.main.size,notes=Object.keys(S.notes).length;
  $('sum').textContent='본편 '+n+'개 · 쇼츠 '+S.shorts.length+'/3 · 원톱 '+(S.hero?nameOf(S.hero):'자동')+(notes?' · 코멘트 '+notes+'건':'');
 }
+function bundleBox(b,i){
+ const on=S.bundle===i+1,by=a=>D.items.find(x=>x[0]===a),sum=b.m.reduce((t,a)=>t+by(a)[2],0);
+ const same=on&&S.main.size===b.m.length&&b.m.every(a=>S.main.has(a))&&S.shorts.join()===b.s.join();
+ const th=el('div',{cls:'th'},...b.s.map((a,j)=>{const im=el('img',{alt:'',src:imgUrl(a)});im.onerror=()=>{im.style.visibility='hidden'};return el('div',{},im,'🎬'+(j+1)+' '+nameOf(a))}));
+ const ol=el('ol',{},...b.m.map(a=>el('li',{},nameOf(a)+' · '+won(by(a)[2])+(a===b.h?' ⭐':''))));
+ return el('section',{cls:'bd'+(on?' on':'')},el('div',{cls:'k'},'🤖 AI 추천 '+(i+1)),el('h3',{},b.t),el('p',{},b.w),th,ol,
+  el('div',{cls:'meta',style:'margin-bottom:8px'},'본편 '+b.m.length+'개 · 다 사면 '+won(sum)+(b.c?' · '+b.c:'')),
+  el('button',{cls:'go',on:()=>applyBundle(i)},on?(same?'✓ 추천 '+(i+1)+'로 골랐어요':'✓ 추천 '+(i+1)+'에서 조금 바꿨어요 (누르면 원래대로)'):'추천 '+(i+1)+'로 고르기'));
+}
+function applyBundle(i){const b=D.bundles[i];S.main=new Set(b.m);S.shorts=b.s.slice(0,3);S.hero=b.h;S.thumb=b.h;S.bundle=i+1;changed()}
+function goodBundles(){const ids=new Set(D.items.map(x=>x[0]));return (Array.isArray(D.bundles)?D.bundles:[]).filter(b=>b&&typeof b.t==='string'&&typeof b.w==='string'&&Array.isArray(b.m)&&b.m.length>=5&&b.m.every(a=>ids.has(a))&&Array.isArray(b.s)&&b.s.length<=3&&b.s.every(a=>b.m.includes(a))&&b.m.includes(b.h)).slice(0,2)}
 function card(x){
- const[a,name,price,sale,pos,num,end,flags,intro,genre]=x,on=S.main.has(a),noted=(D.noted||[]).includes(a);
- const img=el('img',{alt:'',loading:'lazy',src:'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/'+a+'/header.jpg'});
+ const[a,name,price,sale,pos,num,end,flags,buzz,genre,seen]=x,on=S.main.has(a),noted=(D.noted||[]).includes(a);
+ const img=el('img',{alt:'',loading:'lazy',src:imgUrl(a)});
  img.onerror=()=>{if(!img.dataset.f){img.dataset.f=1;img.src='https://cdn.akamai.steamstatic.com/steam/apps/'+a+'/header.jpg'}else{img.replaceWith(el('div',{style:'width:128px;aspect-ratio:460/215;border-radius:8px;background:var(--accbg);display:grid;place-items:center;flex:none'},'🎮'))}};
  const tags=el('div',{cls:'tags'});for(const f of (flags||''))if(FL[f])tags.append(el('span',{},FL[f]));
  if(a===S.hero)tags.append(el('span',{},'⭐ 원톱'));if(a===S.thumb)tags.append(el('span',{},'🖼 썸네일'));
  if(S.notes[a]!==undefined?S.notes[a]:noted)tags.append(el('span',{},'💬 코멘트'+(S.notes[a]!==undefined?' (새로 씀)':' 있음')));
  const info=el('div',{style:'flex:1;min-width:0'},el('div',{cls:'nm'},name),genre?el('div',{cls:'gn'},genre.split('·').map(t=>'#'+t.replace(/ /g,'\u00a0')).join(' ')):null,el('div',{cls:'price'},el('b',{},'-'+sale+'% '),won(price)),
-  el('div',{cls:'meta'},'리뷰 '+num.toLocaleString('ko-KR')+'개 · 긍정 '+pos+'%'+(end?' · '+endText(end):'')),tags);
+  el('div',{cls:'meta'},'리뷰 '+num.toLocaleString('ko-KR')+'개 · 긍정 '+pos+'%'+(end?' · '+endText(end):'')),buzz?el('div',{cls:'buzz'},'📈 '+buzz):null,seen?el('div',{cls:'seen'},seen):null,tags);
  const c=el('article',{cls:'card'+(on?' on':'')},el('div',{cls:'top',on:()=>{open=open===a?-1:a;render()}},img,info));
  const si=S.shorts.indexOf(a);
  c.append(el('div',{cls:'row'},
   el('button',{cls:on?'on':'',on:()=>toggle(a)},on?'☑ 본편':'☐ 본편'),
   el('button',{cls:a===S.hero?'on':'',on:()=>setHero(a)},'⭐ 원톱'),
   el('button',{cls:si>=0?'on':'',on:()=>setShort(a)},si>=0?'🎬 '+(si+1):'🎬 쇼츠'),
-  el('button',{cls:a===S.thumb?'on':'',on:()=>setThumb(a)},'🖼'),
-  el('button',{cls:open===a?'on':'',on:()=>{open=open===a?-1:a;render()}},'💬')));
+  el('button',{cls:'ic'+(a===S.thumb?' on':''),'aria-label':'썸네일',on:()=>setThumb(a)},'🖼'),
+  el('button',{cls:'ic'+(S.later.has(a)?' on':''),'aria-label':'다음에 볼래요',on:()=>setLater(a)},'🔖'),
+  el('button',{cls:'ic'+(open===a?' on':''),'aria-label':'코멘트',on:()=>{open=open===a?-1:a;render()}},'💬')));
  if(open===a){
   const ta=el('textarea',{maxlength:'300',placeholder:noted?'이미 저장된 코멘트가 있어요. 새로 쓰면 바뀌어요. (비우고 저장 = 그대로)':'해 본 소감을 편하게 써 주세요 (300자까지). 대본에 반영돼요.'});
   ta.value=typeof S.notes[a]==='string'?S.notes[a]:'';
   const box=el('div',{cls:'more'});
-  if(intro)box.append(el('p',{cls:'intro'},intro));
   box.append(el('div',{cls:'meta',style:'margin-bottom:6px'},el('a',{href:'https://store.steampowered.com/app/'+a+'/',target:'_blank',rel:'noopener noreferrer'},'스팀 상점에서 영상·소개 보기 ↗')));
   box.append(ta,el('div',{cls:'row',style:'padding:6px 0 0'},
    el('button',{on:()=>{const v=ta.value.trim();if(v){S.notes[a]=v;S.main.add(a)}else delete S.notes[a];open=-1;changed()}},'코멘트 저장'),
@@ -126,7 +153,7 @@ function packet(){
  return {v:1,kind:'picks',run:D.run,ver:D.ver,nonce:D.nonce,
   set:[...S.main].filter(a=>!init.has(a)),unset:[...init].filter(a=>!S.main.has(a)),
   hero:S.hero,shorts:S.shorts.filter(a=>S.main.has(a)),thumb:S.thumb&&S.main.has(S.thumb)?S.thumb:null,
-  notes:Object.fromEntries(Object.entries(S.notes)),confirm:$('confirm').checked};
+  notes:Object.fromEntries(Object.entries(S.notes)),...(D.bundles.length?{bundle:S.bundle||null}:{}),later:[...S.later],confirm:$('confirm').checked};
 }
 $('send').onclick=()=>{
  if(!D)return;
@@ -134,7 +161,9 @@ $('send').onclick=()=>{
  const data=JSON.stringify(packet());
  if(new TextEncoder().encode(data).length>4096)return msg('코멘트가 너무 길어요. 조금 줄이거나 나눠서 보내 주세요.');
  if(!tg||!tg.sendData||!tg.initData&&tg.platform==='unknown'){console.log('sendData',data);return msg('텔레그램 밖에서는 보낼 수 없어요 (미리보기).')}
- try{localStorage.removeItem(S.key)}catch{} tg.sendData(data);
+ const go=()=>{try{localStorage.removeItem(S.key)}catch{} tg.sendData(data)};
+ const q=(real()?dayText()+' 실제 영상에 들어가요.':'시험이라 영상에는 안 들어가요.')+' 본편 '+S.main.size+'개'+($('confirm').checked?'로 확정할까요?':'를 보낼까요?');
+ if(tg.showConfirm)tg.showConfirm(q,ok=>{if(ok)go()});else go();
 };
 load();
 </script></body></html>
