@@ -1,0 +1,59 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark">
+<title>찜먹 현황</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+@font-face{font-family:P;src:url(jjim-sans.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box;margin:0}
+body{font-family:P,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.02em;font-variant-numeric:tabular-nums;background:#0e1013;color:#fff;padding:20px 14px calc(24px + env(safe-area-inset-bottom));font-size:15px}
+.hd{display:flex;justify-content:space-between;align-items:center;margin:0 4px 14px}h1{font-size:23px;font-weight:800}.hd span{font-size:13px;color:#c3c8d1}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.c{background:#1b1e24;border-radius:22px;padding:16px;min-width:0}.w{grid-column:1/3}
+.k{font-size:14px;font-weight:600;color:#c3c8d1}
+.now{background:#C6F432;color:#12160a}.now .k{color:#2c3610}.now h2{font-size:28px;font-weight:800;line-height:1.2;margin:5px 0 3px}.now p{font-size:15px;font-weight:500}
+.now.red{background:#ff5247;color:#1c0503}.now.red .k{color:#3a0a06}.now.red .nx{border-color:#c9291f}
+.nx{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;border-top:1.5px solid #9cc31c;margin-top:12px;padding-top:11px;font-weight:600}
+.big{font-size:36px;font-weight:800;line-height:1.05}.big small{font-size:18px}
+.five{display:flex;flex-direction:column;justify-content:space-between;gap:8px}.five .big{font-size:48px}.five .f{color:#fff}
+.hero{padding:0;overflow:hidden}.hero img{width:100%;height:62px;object-fit:cover;display:block}.hero>div{padding:9px 14px 13px}.hero .big{color:#C6F432;margin-top:2px}
+.r{display:flex;align-items:center;gap:10px;padding:8px 0}.r:last-child{padding-bottom:0}
+.r img,.ph{width:62px;height:38px;border-radius:9px;background:#343943;object-fit:cover;flex:none}.ph{display:grid;place-items:center;font-weight:800;color:#c3c8d1}
+.r>div:not(.ph){flex:1;min-width:0}.r b{display:block;font-weight:700;font-size:15.5px;line-height:1.3}.r span.s2{color:#c3c8d1;font-size:13.5px}
+.p{flex:none;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:#343943;white-space:nowrap}.p.a{background:#fff;color:#111}.p.ok{background:#C6F432;color:#12160a}.p.e{background:#ff5247;color:#1c0503}
+.s{display:flex;align-items:baseline;gap:8px;padding-top:9px}.s b{flex:1;min-width:0;font-weight:700}.s i{font-style:normal;font-weight:800}.s span{color:#c3c8d1;font-size:14px}.s.m span{color:#C6F432;font-weight:700}.s time{width:40px;text-align:right;color:#a9afba;font-size:12.5px}
+.s i.n{font-size:18px}.more{width:100%;border:0;background:none;color:#c3c8d1;font:inherit;font-size:14px;font-weight:600;padding:14px 0 2px}
+.empty{padding:70px 16px;text-align:center;color:#c3c8d1;line-height:1.6}
+</style></head><body><div class="hd"><h1>찜먹 현황</h1><span id="at"></span></div><main id="m" class="g"></main>
+<script>
+"use strict";
+const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#0e1013");tg.setBackgroundColor("#0e1013")}catch(e){}}
+const m=document.getElementById("m");
+// 받은 글자는 모두 textContent 로만 넣어요
+function h(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;for(const k of kids)if(k!=null)e.append(k);return e}
+function img(p){if(!/^\d+\/[\w\/.-]+\.(jpg|png)$/.test(p||"")||p.includes(".."))return h("div","ph","?");
+ const i=h("img");i.alt="";i.src="https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/"+p;i.onerror=()=>i.replaceWith(h("div","ph","?"));return i}
+async function unpack(s){s=s.replace(/-/g,"+").replace(/_/g,"/");const b=Uint8Array.from(atob(s+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0));
+ return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate"))).text())}
+const num=n=>Number(n).toLocaleString("ko-KR");
+function draw(d){
+ document.getElementById("at").textContent=d.at+" 기준";
+ const t=d.todo||[],now=t[0];
+ const top=h("section","c w now"+(now&&now[3]?" red":""),h("div","k",!now?"내가 할 일":now[0]==="지금"?"지금 할 일":"다음 할 일 · "+now[0]),h("h2","",now?now[1]:"지금은 없어요"),now&&now[2]?h("p","",now[2]):null);
+ if(t.length>1){const n=h("div","nx");for(const x of t.slice(1))n.append(h("span","",x[0]),h("span","",x[1]));top.append(n)}
+ m.append(top);
+ const v=d.views||[],td=d.today||[],a=h("section","c five");
+ if(d.subs!=null)a.append(h("div","k","구독자"),h("div","big",num(d.subs),h("small","","명")),h("div","k f","오늘 영상 "+td.length+"편"));
+ else a.append(h("div","k","오늘 영상"),h("div","big",String(td.length),h("small","","편")),h("div","k f",td[0]?"첫 영상 "+td[0][0]:""));
+ if(v[0]){m.append(a,h("section","c hero",img(v[0][2]),h("div","",h("div","k","조회수 1위 쇼츠"),h("div","big",num(v[0][1]),h("small","","회")))))}
+ else{a.classList.add("w");m.append(a)}
+ const c=h("section","c w",h("div","k","오늘 영상"));
+ for(const x of td)c.append(h("div","r",img(x[5]),h("div","",h("b","",x[2]),h("span","s2",x[0]+" "+x[1])),h("span","p "+(["a","ok","e"].includes(x[4])?x[4]:""),x[3])));
+ if(td.length)m.append(c);
+ if((d.sp||[]).length){const s=h("section","c w",h("div","k","특별편 · 8단계 중"));
+  for(const x of d.sp)s.append(h("div","s"+(x[3]?" m":""),h("b","",x[0]),h("span","",x[2]),h("i","",x[1]+"/8"),h("time","",x[4])));m.append(s)}
+ if(v.length>1){const s=h("section","c w",h("div","k","최근 쇼츠 조회수 · "+d.vat+" 기준")),row=x=>h("div","s",h("b","",x[0]),h("i","n",num(x[1])+"회"));
+  v.slice(0,3).forEach(x=>s.append(row(x)));
+  if(v.length>3){const b=h("button","more","나머지 "+(v.length-3)+"개 보기");b.onclick=()=>{b.remove();v.slice(3).forEach(x=>s.append(row(x)))};s.append(b)}m.append(s)}
+}
+(async()=>{const p=location.hash.slice(1).split("&").find(x=>x.startsWith("p="));
+ if(!p){m.className="";m.append(h("div","empty",'아직 자료가 없어요. 텔레그램에서 "현황"이라고 보내면 버튼이 와요.'));return}
+ try{draw(await unpack(p.slice(2)))}catch(e){m.replaceChildren(h("div","empty",'화면을 열지 못했어요. "현황"을 다시 보내 주세요.'));m.className=""}})();
+</script></body></html>
