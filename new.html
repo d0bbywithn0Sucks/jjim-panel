@@ -1,0 +1,52 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark">
+<title>신작 릴스 고르기</title><script src="https://telegram.org/js/telegram-web-app.js"></script><script src="hls.min.js" defer></script>
+<style>
+@font-face{font-family:P;src:url(jjim-sans.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box;margin:0}body{font-family:P,"Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.02em;background:#0e1013;color:#fff;padding:20px 14px calc(24px + env(safe-area-inset-bottom));font-size:16px;line-height:1.45}
+h1{font-size:23px;font-weight:800;margin:0 4px}.sub{color:#c3c8d1;font-size:14px;margin:2px 4px 14px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.tab{border:0;padding:0 0 8px;background:#1b1e24;border-radius:14px;overflow:hidden;color:#c3c8d1;font:600 13.5px P;text-align:center;outline:2.5px solid transparent;outline-offset:-2.5px}.tab img{width:100%;aspect-ratio:460/215;object-fit:cover;display:block;margin-bottom:7px}.tab.on{outline-color:#C6F432;color:#fff}
+.c{background:#1b1e24;border-radius:22px;overflow:hidden}.tr{position:relative;display:block}.tr img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.tr span{position:absolute;left:12px;bottom:12px;background:#C6F432;color:#12160a;font-weight:800;font-size:14.5px;border-radius:99px;padding:6px 14px}
+.in{padding:16px}h2{font-size:25px;font-weight:800;line-height:1.2}.en{color:#c3c8d1;font-size:14px}.d{margin:9px 0 14px}
+dl{display:grid;grid-template-columns:72px 1fr;gap:7px 10px;border-top:1px solid #343943;padding-top:13px}dt{color:#c3c8d1}dd{margin:0;font-weight:700}dd.no{color:#ff8a80}dd.un{color:#c3c8d1;font-weight:500}
+.w{border-radius:14px;padding:11px 14px;margin-top:12px;background:#282d35}.w b{display:block;font-size:14px}.w.g b{color:#C6F432}.w.b b{color:#ff8a80}
+.go{position:sticky;bottom:12px;width:100%;margin-top:14px;border:0;border-radius:18px;background:#C6F432;color:#12160a;font:800 18px P;padding:17px}.ft{text-align:center;color:#c3c8d1;font-size:13.5px;margin-top:12px}
+.tr{border:0;padding:0;width:100%;background:#343943;font:inherit;aspect-ratio:16/9}.tr video{width:100%;aspect-ratio:16/9;display:block;background:#000}.ph{display:grid;place-items:center;background:#343943;aspect-ratio:460/215;margin-bottom:7px;font-weight:800}.tr .ph{aspect-ratio:16/9;margin:0}
+.empty{padding:70px 16px;text-align:center;color:#c3c8d1;line-height:1.6}</style></head><body><h1>신작 릴스 고르기</h1><p class="sub" id="sub"></p><div class="tabs" id="tabs"></div><main id="m"></main>
+<script>
+"use strict";
+const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#0e1013");tg.setBackgroundColor("#0e1013")}catch(e){}}
+const $=x=>document.getElementById(x),m=$("m");let D,H;
+// 받은 글자는 모두 textContent 로만 넣어요
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+function img(p){if(!/^\d+\/[\w\/.-]+\.(jpg|png)$/.test(p||"")||p.includes(".."))return el("div","ph","?");
+ const i=el("img");i.alt="";i.src="https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/"+p;i.onerror=()=>i.replaceWith(el("div","ph","?"));return i}
+async function unpack(s){s=s.replace(/-/g,"+").replace(/_/g,"/");const b=Uint8Array.from(atob(s+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0));
+ return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate"))).text())}
+const store=g=>{const u="https://store.steampowered.com/app/"+Number(g.id);tg&&tg.openLink?tg.openLink(u):window.open(u,"_blank")};
+function stop(){if(H){H.destroy();H=null}}
+function play(g,box){ // 앱 안에서 재생, 안 되면 스팀 상점으로
+ if(!/^https:\/\/video\.(akamai|fastly|cloudflare)\.steamstatic\.com\//.test(g.t||""))return store(g);
+ const v=el("video");v.controls=true;v.playsInline=true;v.autoplay=true;
+ const bad=()=>{stop();const b=el("button","tr");b.append(img(g.s),el("span","","스팀에서 보기"));b.onclick=()=>store(g);v.replaceWith(b)};
+ const w=el("div","tr");w.append(v);box.replaceWith(w);
+ if(window.Hls&&Hls.isSupported()){H=new Hls({capLevelToPlayerSize:true});H.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal)bad()});H.loadSource(g.t);H.attachMedia(v)}
+ else if(v.canPlayType("application/vnd.apple.mpegurl")){v.onerror=bad;v.src=g.t}else return bad();
+ v.play().catch(()=>{})}
+function pick(g){const u="https://t.me/"+D.bot+"?start=sp_"+D.k+"_"+Number(g.id);if(tg&&tg.openTelegramLink)tg.openTelegramLink(u);else location.href=u}
+function show(k){stop();[...$("tabs").children].forEach((t,i)=>t.classList.toggle("on",i===k));const g=D.g[k],c=el("section","c"),a=el("button","tr");
+ a.append(img(g.s),el("span","","▶ 트레일러 보기"));a.onclick=()=>play(g,a);
+ const n=el("div","in"),dl=el("dl");for(const x of g.f)dl.append(el("dt","",x[0]),el("dd",["no","un"].includes(x[2])?x[2]:"",x[1]));
+ const w=(q,t,x)=>{const e=el("div","w "+q);e.append(el("b","",t),x);return e};
+ n.append(el("h2","",g.n));if(g.e)n.append(el("div","en",g.e));n.append(el("p","d",g.d),dl,w("g","왜 후보인가요",g.g),w("b","걱정되는 점",g.b));c.append(a,n);
+ const now=D.g.find(x=>x.id===D.c),go=el("button","go",now===g?g.n+" 고른 상태예요":g.n+" 고르기");go.onclick=()=>pick(g);
+ m.replaceChildren(c,go,el("p","ft","누른 뒤 채팅창 맨 아래 [시작]을 한 번 더 누르면 정해져요"),el("p","ft",now?"지금은 "+now.n+"으로 골라져 있어요":"안 고르면 1번 "+D.g[0].n+"으로 만들어요"))}
+(async()=>{const p=location.hash.slice(1).split("&").find(x=>x.startsWith("p="));
+ if(!p){m.append(el("div","empty","아직 후보가 없어요. 신작 후보가 오면 텔레그램 버튼으로 열어 주세요."));return}
+ try{D=await unpack(p.slice(2));if(!/^\w{5,32}$/.test(D.bot)||!/^new_\d{4}-\d\d-\d\d$/.test(D.k)||!D.g.length)throw 0;
+  $("sub").textContent=D.post+" 인스타 · "+D.dl+"까지 고르기";
+  D.g.forEach((g,k)=>{const t=el("button","tab");t.append(img(g.h),g.n);t.onclick=()=>show(k);$("tabs").append(t)});show(Math.max(0,D.g.findIndex(x=>x.id===D.c)))}
+ catch(e){$("tabs").replaceChildren();m.replaceChildren(el("div","empty","화면을 열지 못했어요. 텔레그램에서 게임 이름 버튼으로 골라 주세요."))}})();
+</script></body></html>
