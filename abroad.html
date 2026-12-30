@@ -1,0 +1,44 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark">
+<title>해외에서 뜨는 게임</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+@font-face{font-family:P;src:url(jjim-sans.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box;margin:0}body{font-family:P,"Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.02em;background:#0e1013;color:#fff;padding:20px 14px calc(28px + env(safe-area-inset-bottom));font-size:16px;line-height:1.45}
+h1{font-size:23px;font-weight:800;margin:0 4px}.sub{color:#c3c8d1;font-size:14px;margin:2px 4px 14px}
+h3{font-size:17px;font-weight:800;margin:24px 4px 10px}.c{background:#1b1e24;border-radius:22px;padding:14px;margin-bottom:10px}
+.top{display:grid;grid-template-columns:112px 1fr;gap:14px}.c.s .top{grid-template-columns:78px 1fr;gap:12px}
+.v{position:relative;display:block;border:0;padding:0;background:#343943;border-radius:14px;overflow:hidden;width:100%;aspect-ratio:9/16;align-self:start}.v img{width:100%;height:100%;object-fit:cover;display:block}
+.v span{position:absolute;left:6px;right:6px;bottom:6px;background:#C6F432;color:#12160a;font:800 13px P;border-radius:99px;padding:4px 0;text-align:center}
+.k{color:#C6F432;font-weight:800;font-size:13.5px}h2{font-size:23px;font-weight:800;line-height:1.2}.s h2{font-size:18px}.l{color:#c3c8d1;font-size:14.5px;margin-top:3px}
+.n{font-size:33px;font-weight:800;line-height:1.1;margin-top:10px}.s .n{font-size:22px;margin-top:6px}.n small{font-size:.5em;font-weight:700}.up{color:#C6F432;font-size:14px;font-weight:700}
+dl{display:grid;grid-template-columns:74px 1fr;gap:8px 10px;border-top:1px solid #343943;margin-top:13px;padding-top:12px;font-size:15px}dt{color:#c3c8d1}dd{margin:0}.x{color:#ff8a80}
+.m{width:100%;border:0;background:#282d35;color:#fff;font:700 14.5px P;border-radius:12px;padding:11px;margin-top:12px}
+.r{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-top:1px solid #343943}.r:first-child{border:0}.r b{white-space:nowrap}.r span{color:#c3c8d1;font-size:14.5px;text-align:right}
+.empty{padding:70px 16px;text-align:center;color:#c3c8d1;line-height:1.6}</style></head><body><h1>해외에서 뜨는 게임</h1><p class="sub" id="sub"></p><main id="m"></main>
+<script>
+"use strict";
+const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#0e1013");tg.setBackgroundColor("#0e1013")}catch(e){}}
+const m=document.getElementById("m");
+// 받은 글자는 모두 textContent 로만 넣어요
+const h=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...k.filter(x=>x!=null));return e};
+const man=n=>n>=1e4?(n>=1e5?Math.round(n/1e4):Math.round(n/1e3)/10).toLocaleString()+"만":Number(n).toLocaleString();
+const ok=y=>/^[\w-]{11}$/.test(y||"");
+const yt=y=>{const u="https://www.youtube.com/shorts/"+y;tg&&tg.openLink?tg.openLink(u):window.open(u,"_blank")};
+async function unpack(s){s=s.replace(/-/g,"+").replace(/_/g,"/");const b=Uint8Array.from(atob(s+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0));
+ return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate"))).text())}
+function card(g,big){const c=h("section","c"+(big?"":" s")),v=h("button","v");
+ if(ok(g.y)){const i=h("img");i.alt="";i.src="https://i.ytimg.com/vi/"+g.y+"/oardefault.jpg";i.onerror=()=>i.remove();v.append(i,h("span","",big?"▶ 영상 보기":"▶ 보기"));v.onclick=()=>yt(g.y)}
+ const up=g.b&&g.w>g.b?h("div","up","어제보다 +"+man(g.w-g.b)):null;
+ c.append(h("div","top",v,h("div","",big?h("div","k","오늘의 1순위"):null,h("h2","",g.n),h("div","l",g.l),h("div","n",man(g.w),h("small","","회")),up)));
+ const dl=h("dl");for(const x of g.f||[])dl.append(h("dt","",x[0]),h("dd",x[2]==="x"?"x":"",x[1]));
+ if(big||!(g.f||[]).length)(g.f||[]).length&&c.append(dl);else{const b=h("button","m","자세히 보기");b.onclick=()=>b.replaceWith(dl);c.append(b)}
+ if(ok(g.z)){const b=h("button","m","▶ 두 번째 영상 보기");b.onclick=()=>yt(g.z);c.append(b)}
+ return c}
+function rows(t,a){if(!a||!a.length)return;m.append(h("h3","",t));const c=h("section","c");for(const x of a)c.append(h("div","r",h("b","",x[0]),h("span","",x[1])));m.append(c)}
+(async()=>{const p=location.hash.slice(1).split("&").find(x=>x.startsWith("p="));
+ if(!p){m.append(h("div","empty",'아직 목록이 없어요. 텔레그램에서 "해외"라고 보내면 버튼이 와요.'));return}
+ try{const d=await unpack(p.slice(2));document.getElementById("sub").textContent=d.t;
+  if(!d.g.length)throw 0;d.g.forEach((g,i)=>{if(i===1)m.append(h("h3","","지켜보는 게임"));m.append(card(g,!i))});rows("이전에 본 게임",d.o);
+  if(d.i)m.append(h("h3","","알아 둘 소식"),h("section","c",d.i))}
+ catch(e){m.replaceChildren(h("div","empty",'화면을 열지 못했어요. "해외"를 다시 보내 주세요.'))}})();
+</script></body></html>
