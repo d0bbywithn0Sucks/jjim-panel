@@ -1,0 +1,40 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark">
+<title>오늘 릴스 고르기</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+@font-face{font-family:P;src:url(jjim-sans.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box;margin:0}body{font-family:P,"Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.02em;background:#0e1013;color:#fff;padding:20px 14px calc(24px + env(safe-area-inset-bottom));font-size:15.5px;line-height:1.4}
+h1{font-size:23px;font-weight:800;margin:0 4px}.sub{color:#c3c8d1;font-size:14px;margin:2px 4px 14px}
+.c{display:grid;grid-template-columns:132px 1fr;gap:14px;background:#1b1e24;border-radius:22px;padding:12px;margin-bottom:12px;outline:2.5px solid transparent;outline-offset:-2.5px;cursor:pointer}.c.on{outline-color:#C6F432}
+.v{position:relative;display:block;width:100%;border:0;padding:0;background:#343943;border-radius:14px;overflow:hidden;align-self:start;aspect-ratio:9/16}.v img{width:100%;height:100%;object-fit:cover;display:block}.v span{position:absolute;left:8px;right:8px;bottom:8px;background:#C6F432;color:#12160a;font:800 13.5px P;border-radius:99px;padding:6px 0;text-align:center}
+.r{display:flex;justify-content:space-between;font-size:13.5px;font-weight:700;color:#c3c8d1}.r b{color:#C6F432}h2{font-size:21px;font-weight:800;line-height:1.2;margin-top:4px}.t{color:#c3c8d1;font-size:13.5px;margin-top:3px}
+.n{font-size:31px;font-weight:800;line-height:1.1;margin-top:11px}.n small{font-size:15px;font-weight:700}
+.p{border-top:1px solid #343943;margin-top:10px;padding-top:9px}.p b{font-size:17px}.p i{font-style:normal;color:#C6F432;font-weight:800}.p div{color:#c3c8d1;font-size:13.5px}
+.go,.no{width:100%;border:0;border-radius:18px}.go{background:#C6F432;color:#12160a;font:800 18px P;padding:17px;margin-top:4px}.no{background:#282d35;color:#fff;font:700 15.5px P;padding:14px;margin-top:10px}.ft{text-align:center;color:#c3c8d1;font-size:13.5px;margin-top:12px}
+.empty{padding:70px 16px;text-align:center;color:#c3c8d1;line-height:1.6}</style></head><body><h1>오늘 릴스 고르기</h1><p class="sub" id="sub"></p><main id="m"></main>
+<script>
+"use strict";
+const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#0e1013");tg.setBackgroundColor("#0e1013")}catch(e){}}
+const m=document.getElementById("m");let D,k=0;
+// 받은 글자는 모두 textContent 로만 넣어요
+const h=(t,c,...a)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...a.filter(x=>x!=null&&x!==""));return e};
+const num=n=>Number(n).toLocaleString();
+async function unpack(s){s=s.replace(/-/g,"+").replace(/_/g,"/");const b=Uint8Array.from(atob(s+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0));
+ return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate"))).text())}
+function ago(t){const n=Math.floor((Date.now()/1000-t)/3600);return n<1?"방금 올렸어요":"올린 지 "+n+"시간"}
+function send(w){const u="https://t.me/"+D.bot+"?start=rt_"+D.d+"_"+w;if(tg&&tg.openTelegramLink)tg.openTelegramLink(u);else location.href=u}
+function card(g,i){const v=h("button","v");
+ if(/^[\w-]{11}$/.test(g.y||"")){const im=h("img");im.alt="";im.src="https://i.ytimg.com/vi/"+g.y+"/oardefault.jpg";im.onerror=()=>im.remove();v.append(im,h("span","","▶ 영상 보기"));
+  v.onclick=e=>{e.stopPropagation();const u="https://www.youtube.com/shorts/"+g.y;tg&&tg.openLink?tg.openLink(u):window.open(u,"_blank")}}
+ const p=h("div","p");if(g.p)p.append(h("b","",num(g.p)+"원")," ",h("i","",g.c?"-"+g.c+"%":""));
+ const x=[g.l?"역대 최저가":"",g.r?"긍정 "+g.r+"%":""].filter(Boolean).join(" · ");if(x)p.append(h("div","",x));if(g.e)p.append(h("div","",g.e));
+ const c=h("section","c"+(i===k?" on":""),v,h("div","",h("div","r",h("span","",(i+1)+"번"),i===k?h("b","","✓ 선택"):null),h("h2","",g.n),g.t?h("div","t",g.t):null,h("div","n",num(g.v),h("small","","회")),g.a?h("div","t",ago(g.a)):null,p.childNodes.length?p:null));
+ c.onclick=()=>{k=i;draw()};return c}
+function draw(){const go=h("button","go",D.g[k].n+" 올리기"),no=h("button","no","오늘은 안 올리기");go.onclick=()=>send(k);no.onclick=()=>send("skip");
+ m.replaceChildren(...D.g.map(card),go,no,h("p","ft","누른 뒤 채팅창 맨 아래 [시작]을 한 번 더 눌러야 정해져요"),h("p","ft",D.s?"지금은 "+D.g[D.c].n+" 영상으로 골라져 있어요":"안 고르면 1번 "+D.g[0].n+" 영상이 올라가요"))}
+(async()=>{const p=location.hash.slice(1).split("&").find(x=>x.startsWith("p="));
+ if(!p){m.append(h("div","empty","아직 후보가 없어요. 오후 5시쯤 오는 텔레그램 버튼으로 열어 주세요."));return}
+ try{D=await unpack(p.slice(2));if(!/^\w{5,32}$/.test(D.bot)||!/^\d{4}-\d\d-\d\d$/.test(D.d)||!D.g.length)throw 0;
+  document.getElementById("sub").textContent=D.h;k=D.g[D.c]?D.c:0;D.c=k;draw()}
+ catch(e){m.replaceChildren(h("div","empty","화면을 열지 못했어요. 텔레그램 메시지의 게임 이름 버튼으로 골라 주세요."))}})();
+</script></body></html>
