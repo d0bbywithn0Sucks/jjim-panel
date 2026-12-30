@@ -1,0 +1,57 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark">
+<title>경쟁 채널</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+@font-face{font-family:P;src:url(jjim-sans.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box;margin:0}body{font-family:P,"Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.02em;background:#0e1013;color:#fff;padding:20px 14px calc(28px + env(safe-area-inset-bottom));font-size:16px;line-height:1.45}
+h1{font-size:23px;font-weight:800;margin:0 4px}.sub{color:#c3c8d1;font-size:14px;margin:2px 4px 14px}
+h3{font-size:17px;font-weight:800;margin:24px 4px 10px}.c{background:#1b1e24;border-radius:22px;padding:14px;margin-bottom:10px}
+.top{display:grid;grid-template-columns:112px 1fr;gap:14px}.c.s .top{grid-template-columns:78px 1fr;gap:12px}
+.v{position:relative;display:block;border:0;padding:0;background:#343943;border-radius:14px;overflow:hidden;width:100%;aspect-ratio:9/16;align-self:start}.v img{width:100%;height:100%;object-fit:cover;display:block}
+.v span{position:absolute;left:6px;right:6px;bottom:6px;background:#C6F432;color:#12160a;font:800 13px P;border-radius:99px;padding:4px 0;text-align:center}
+.k{color:#C6F432;font-weight:800;font-size:13.5px}h2{font-size:23px;font-weight:800;line-height:1.2}.s h2{font-size:18px}.l{color:#c3c8d1;font-size:14.5px;margin-top:3px}
+.n{font-size:33px;font-weight:800;line-height:1.1;margin-top:10px}.s .n{font-size:22px;margin-top:6px}.n small{font-size:.5em;font-weight:700}.up{color:#C6F432;font-size:14px;font-weight:700}
+dl{display:grid;grid-template-columns:74px 1fr;gap:8px 10px;border-top:1px solid #343943;margin-top:13px;padding-top:12px;font-size:15px}dt{color:#c3c8d1}dd{margin:0}.x{color:#ff8a80}
+.m{width:100%;border:0;background:#282d35;color:#fff;font:700 14.5px P;border-radius:12px;padding:11px;margin-top:12px}
+.r{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-top:1px solid #343943}.r:first-child{border:0}.r b{white-space:nowrap}.r span{color:#c3c8d1;font-size:14.5px;text-align:right}
+.empty{padding:70px 16px;text-align:center;color:#c3c8d1;line-height:1.6}.g{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;background:none;border:0;color:#fff;font:800 17px P;padding:4px 2px;text-align:left}.g small{color:#c3c8d1;font-weight:600;font-size:14px;white-space:nowrap}
+.q{display:block;width:100%;background:none;border:0;border-top:1px solid #343943;color:#fff;font:500 15px/1.45 P;text-align:left;padding:11px 2px;letter-spacing:inherit}.q .a{display:flex;justify-content:space-between;gap:12px;font-weight:700;font-size:16px}.q .a span:last-child{white-space:nowrap}.q .b{color:#c3c8d1;font-size:14px;margin-top:2px}
+.h{color:#C6F432;font-size:14px;margin:-3px 0 11px 2px;background:none;border:0;padding:4px 0;font:600 14px/1.4 P;text-align:left;display:block}.g+*{margin-top:10px}
+.w{aspect-ratio:16/9;margin-bottom:10px}.new{color:#12160a;background:#C6F432;border-radius:99px;font-size:12px;padding:1px 7px;margin-left:6px}.note{color:#c3c8d1;font-size:14px;margin:0 4px 10px}</style></head><body><h1 id="t">경쟁 채널</h1><p class="sub" id="sub"></p><main id="m"></main>
+<script>
+"use strict";
+const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#0e1013");tg.setBackgroundColor("#0e1013")}catch(e){}}
+const m=document.getElementById("m");
+// 받은 글자는 모두 textContent 로만 넣어요
+const h=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...k.filter(x=>x!=null));return e};
+const man=n=>n>=1e4?(n>=1e5?Math.round(n/1e4):Math.round(n/1e3)/10).toLocaleString()+"만":Number(n).toLocaleString();
+const ok=y=>/^[\w-]{11}$/.test(y||"");
+const go=u=>tg&&tg.openLink?tg.openLink(u):window.open(u,"_blank");
+const yt=y=>go("https://www.youtube.com/watch?v="+y);
+const num=n=>typeof n==="number"?man(n):"미확인";
+async function unpack(s){s=s.replace(/-/g,"+").replace(/_/g,"/");const b=Uint8Array.from(atob(s+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0));
+ return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate"))).text())}
+const ch=r=>go(/^UC[\w-]{22}$/.test(r[1])?"https://www.youtube.com/channel/"+r[1]:"https://www.youtube.com/@"+encodeURIComponent(r[1]||r[0]));
+const FO=["쇼츠 중심","본편 중심","쇼츠와 본편"];
+function fast(f){const c=h("section","c");
+ if(ok(f[0])){const v=h("button","v w"),i=h("img");i.alt="";i.src="https://i.ytimg.com/vi/"+f[0]+"/mqdefault.jpg";i.onerror=()=>i.remove();v.append(i,h("span","","▶ 영상 보기"));v.onclick=()=>yt(f[0]);c.append(v)}
+ c.append(h("h2","",f[1]),h("div","l",[f[2],f[3],f[8]&&f[8]+" 올림"].filter(Boolean).join(" · ")),h("div","n",num(f[4]),h("small","",typeof f[4]==="number"?"회":"")));
+ const u=[typeof f[5]==="number"?"하루에 +"+man(f[5]):"",typeof f[6]==="number"?"채널 평소의 "+f[6]+"배":"",f[7]===true?"어제보다 더 빨라짐":""].filter(Boolean).join(" · ");
+ if(u)c.append(h("div","up",u));c.className="c s";return c}
+function steam(g){const c=h("section","c");for(const x of g){const b=h("button","q"),n=h("span","",x[1]);if(x[4])n.append(h("span","new","새로"));
+  b.append(h("div","a",n,h("span","",typeof x[3]==="number"?(x[3]?x[3].toLocaleString()+"원":"무료"):"가격 미확인")));if(x[2])b.append(h("div","b",x[2]+"% 할인"));
+  b.onclick=()=>go("https://store.steampowered.com/app/"+Number(x[0])+"/?l=koreana");c.append(b)}c.firstChild&&(c.firstChild.style.borderTop="0");return c}
+function group(g){const c=h("section","c"),box=h("div"),b=h("button","g",h("span","","구독자 "+g[0]),h("small","",g[1].length+"곳 ▾"));box.hidden=true;b.setAttribute("aria-expanded","false");
+ for(const r of g[1]){const q=h("button","q",h("div","a",h("span","",r[0]),h("span","",num(r[3]))),h("div","b","구독자 "+(typeof r[2]==="number"?man(r[2])+(r[2]>=1e4?" 명":"명"):"미확인")+" · "+(FO[r[4]]||"")));q.onclick=()=>ch(r);box.append(q);
+  if(ok(r[5])){const t=h("button","h","▶ 최고 "+num(r[6])+"회"+(r[7]?" · "+r[7]:""));t.onclick=()=>yt(r[5]);box.append(t)}}
+ b.onclick=()=>{box.hidden=!box.hidden;b.setAttribute("aria-expanded",String(!box.hidden));b.lastChild.textContent=g[1].length+"곳 "+(box.hidden?"▾":"▴")};c.append(b,box);return c}
+(async()=>{const p=location.hash.slice(1).split("&").find(x=>x.startsWith("p="));
+ if(!p){m.append(h("div","empty",'아직 자료가 없어요. 텔레그램에서 "경쟁"이라고 보내면 버튼이 와요.'));return}
+ try{const d=await unpack(p.slice(2)),sub=document.getElementById("sub");
+  if(!d.g&&!d.s)throw 0;sub.textContent=d.a?d.a+" 기준":d.c+"에 만든 목록";
+  if(d.s){document.getElementById("t").textContent="빨라진 영상과 스팀";m.append(h("h3","","갑자기 빨라진 영상"));
+   if(d.f&&d.f.length)d.f.forEach(f=>m.append(fast(f)));else m.append(h("section","c",d.p?"오늘은 갑자기 빨라진 영상이 없어요.":"조회수 기록을 이제 시작했어요. 하루 뒤 숫자와 비교해야 해서 다음 기록부터 보여요."));
+   for(const [k,g] of d.s)if(g.length)m.append(h("h3","","스팀 첫 화면 · "+k),steam(g))}
+  if(d.g){m.append(h("p","note","오른쪽 숫자는 최근 영상 조회수의 가운데 값이에요. 묶음을 누르면 펼쳐지고, 채널을 누르면 유튜브가 열려요."));d.g.forEach(g=>m.append(group(g)))}}
+ catch(e){m.replaceChildren(h("div","empty",'화면을 열지 못했어요. "경쟁"을 다시 보내 주세요.'))}})();
+</script></body></html>
