@@ -20,6 +20,8 @@ body{font-family:P,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif
 .p{flex:none;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:#343943;white-space:nowrap}.p.a{background:#fff;color:#111}.p.ok{background:#C6F432;color:#12160a}.p.e{background:#ff5247;color:#1c0503}
 .s{display:flex;align-items:baseline;gap:8px;padding-top:9px}.s b{flex:1;min-width:0;font-weight:700}.s i{font-style:normal;font-weight:800}.s span{color:#c3c8d1;font-size:14px}.s.m span{color:#C6F432;font-weight:700}.s time{width:40px;text-align:right;color:#a9afba;font-size:12.5px}
 .s i.n{font-size:18px}.more{width:100%;border:0;background:none;color:#c3c8d1;font:inherit;font-size:14px;font-weight:600;padding:14px 0 2px}
+.ai{display:grid;grid-template-columns:62px 1fr;gap:10px;padding-top:11px}.ai i{font-style:normal;font-weight:700;color:#C6F432;font-size:14.5px;line-height:1.45}.ai i.late{color:#ff8a80}.ai b{display:block;font-weight:700;font-size:15.5px;line-height:1.35}.ai .s2{color:#c3c8d1;font-size:13.5px}
+.tn{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:center;padding-top:8px;text-align:center;font-size:14px;font-weight:600}.tn b{text-align:left;font-weight:700}.tn span{background:#343943;border-radius:10px;padding:7px 4px}.tn span.me{background:#C6F432;color:#12160a;font-weight:700}.hd2 span{background:none;color:#c3c8d1;padding:0}
 .empty{padding:70px 16px;text-align:center;color:#c3c8d1;line-height:1.6}
 </style></head><body><div class="hd"><h1>찜먹 현황</h1><span id="at"></span></div><main id="m" class="g"></main>
 <script>
@@ -47,6 +49,10 @@ function draw(d){
  const c=h("section","c w",h("div","k","오늘 영상"));
  for(const x of td)c.append(h("div","r",img(x[5]),h("div","",h("b","",x[2]),h("span","s2",x[0]+" "+x[1])),h("span","p "+(["a","ok","e"].includes(x[4])?x[4]:""),x[3])));
  if(td.length)m.append(c);
+ if((d.turn||[]).length){const c=h("section","c w",h("div","k","쇼츠 대본 · 누가 보나"),h("div","tn hd2",h("b","",""),h("span","","12시"),h("span","","16시")));
+  for(const x of d.turn){const me=x[1]==="12시",w=y=>h("span",y?"me":"",y?"내가 검수":"GPT·Claude");c.append(h("div","tn",h("b","",x[0]),w(me),w(!me)))}m.append(c)}
+ if((d.ai||[]).length){const c=h("section","c w",h("div","k","Claude·GPT가 할 일"));
+  for(const x of d.ai)c.append(h("div","ai",h("i",x[0]==="밀림"?"late":"",x[0]),h("div","",h("b","",x[1]),x[2]?h("span","s2",x[2]):null)));m.append(c)}
  if((d.sp||[]).length){const s=h("section","c w",h("div","k","특별편 · 8단계 중"));
   for(const x of d.sp)s.append(h("div","s"+(x[3]?" m":""),h("b","",x[0]),h("span","",x[2]),h("i","",x[1]+"/8"),h("time","",x[4])));m.append(s)}
  if(v.length>1){const s=h("section","c w",h("div","k","최근 쇼츠 조회수 · "+d.vat+" 기준")),row=x=>h("div","s",h("b","",x[0]),h("i","n",num(x[1])+"회"));
