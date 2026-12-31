@@ -1,0 +1,56 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark">
+<title>특별편 후보</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+@font-face{font-family:P;src:url(jjim-sans.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box;margin:0}
+body{font-family:P,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.02em;font-variant-numeric:tabular-nums;background:#0e1013;color:#fff;padding:20px 14px calc(24px + env(safe-area-inset-bottom));font-size:15px}
+.hd{display:flex;justify-content:space-between;align-items:center;margin:0 4px 14px}h1{font-size:23px;font-weight:800}.hd span{font-size:13px;color:#c3c8d1}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.c{background:#1b1e24;border-radius:22px;padding:16px;min-width:0}.w{grid-column:1/3}
+.k{font-size:14px;font-weight:600;color:#c3c8d1}
+.now{background:#C6F432;color:#12160a}.now .k{color:#2c3610}.now h2{font-size:28px;font-weight:800;line-height:1.2;margin:5px 0 3px}.now p{font-size:15px;font-weight:500}
+.now.red{background:#ff5247;color:#1c0503}.now.red .k{color:#3a0a06}.now.red .nx{border-color:#c9291f}
+.nx{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;border-top:1.5px solid #9cc31c;margin-top:12px;padding-top:11px;font-weight:600}
+.big{font-size:36px;font-weight:800;line-height:1.05}.big small{font-size:18px}
+.five{display:flex;flex-direction:column;justify-content:space-between;gap:8px}.five .big{font-size:48px}.five .f{color:#fff}
+.hero{padding:0;overflow:hidden}.hero img{width:100%;height:62px;object-fit:cover;display:block}.hero>div{padding:9px 14px 13px}.hero .big{color:#C6F432;margin-top:2px}
+.r{display:flex;align-items:center;gap:10px;padding:8px 0}.r:last-child{padding-bottom:0}
+.r img,.ph{width:62px;height:38px;border-radius:9px;background:#343943;object-fit:cover;flex:none}.ph{display:grid;place-items:center;font-weight:800;color:#c3c8d1}
+.r>div:not(.ph){flex:1;min-width:0}.r b{display:block;font-weight:700;font-size:15.5px;line-height:1.3}.r span.s2{color:#c3c8d1;font-size:13.5px}
+.p{flex:none;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:#343943;white-space:nowrap}.p.a{background:#fff;color:#111}.p.ok{background:#C6F432;color:#12160a}.p.e{background:#ff5247;color:#1c0503}
+.s{display:flex;align-items:baseline;gap:8px;padding-top:9px}.s b{flex:1;min-width:0;font-weight:700}.s i{font-style:normal;font-weight:800}.s span{color:#c3c8d1;font-size:14px}.s.m span{color:#C6F432;font-weight:700}.s time{width:40px;text-align:right;color:#a9afba;font-size:12.5px}
+.s i.n{font-size:18px}.more{width:100%;border:0;background:none;color:#c3c8d1;font:inherit;font-size:14px;font-weight:600;padding:14px 0 2px}
+.ai{display:grid;grid-template-columns:62px 1fr;gap:10px;padding-top:11px}.ai i{font-style:normal;font-weight:700;color:#C6F432;font-size:14.5px;line-height:1.45}.ai i.late{color:#ff8a80}.ai b{display:block;font-weight:700;font-size:15.5px;line-height:1.35}.ai .s2{color:#c3c8d1;font-size:13.5px}
+.tn{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:center;padding-top:8px;text-align:center;font-size:14px;font-weight:600}.tn b{text-align:left;font-weight:700}.tn span{background:#343943;border-radius:10px;padding:7px 4px}.tn span.me{background:#C6F432;color:#12160a;font-weight:700}.hd2 span{background:none;color:#c3c8d1;padding:0}
+.ln{display:grid;grid-template-columns:66px 1fr;gap:8px;padding-top:9px;line-height:1.45}.ln i{font-style:normal;color:#C6F432;font-weight:700;font-size:13.5px;line-height:1.6}.go{width:100%;margin-top:13px;border:0;border-radius:13px;background:#343943;color:#fff;font:inherit;font-weight:700;padding:12px}.hl{padding-top:11px}.hl b{display:block}.s2{color:#c3c8d1;font-size:13.5px;line-height:1.45}.li{padding:9px 0 0 14px;line-height:1.45;position:relative}.li:before{content:"";position:absolute;left:1px;top:17px;width:5px;height:5px;border-radius:9px;background:#C6F432}.jd{margin-top:11px}.now .sm{font-size:13px;margin-top:8px}.c .big{margin-top:5px;font-size:28px}
+.empty{padding:70px 16px;text-align:center;color:#c3c8d1;line-height:1.6}
+</style></head><body><div class="hd"><h1>특별편 후보</h1><span id="at"></span></div><main id="m" class="g"></main>
+<script>
+"use strict";
+const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#0e1013");tg.setBackgroundColor("#0e1013")}catch(e){}}
+const m=document.getElementById("m");
+// 받은 글자는 모두 textContent 로만 넣어요
+function h(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;for(const k of kids)if(k!=null)e.append(k);return e}
+function img(p){if(!/^\d+\/[\w\/.-]+\.(jpg|png)$/.test(p||"")||p.includes(".."))return h("div","ph","?");
+ const i=h("img");i.alt="";i.src="https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/"+p;i.onerror=()=>i.replaceWith(h("div","ph","?"));return i}
+async function unpack(s){s=s.replace(/-/g,"+").replace(/_/g,"/");const b=Uint8Array.from(atob(s+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0));
+ return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate"))).text())}
+const num=n=>Number(n).toLocaleString("ko-KR");
+const row=(k,v)=>v?h("div","ln",h("i","",k),h("span","",v)):null;
+function link(u){if(!/^https:\/\/(www\.youtube\.com|youtu\.be|store\.steampowered\.com)\//.test(u||""))return null;
+ const b=h("button","go","참고 영상 보기");if(u.includes("steampowered"))b.textContent="스팀에서 보기";b.onclick=()=>{tg&&tg.initData?tg.openLink(u):open(u,"_blank","noopener")};return b}
+function draw(d){
+ document.getElementById("at").textContent=d.at?d.at+" 정리":"";
+ const r=d.rank||[];
+ if(r[0]){const x=r[0];m.append(h("section","c w now",h("div","k","다음에 만들면 좋을 것"+(x[1]?" · "+x[1]:"")),h("h2","",x[0]),x[3]?h("p","",x[3]):null,h("p","sm","추천일 뿐이고, 말씀하시기 전에는 만들지 않아요.")))}
+ r.forEach((x,i)=>{const c=h("section","c w",h("div","r",img(x[2]),h("div","",h("b","",(i+1)+". "+x[0]),h("span","s2",x[1]||""))),
+  row("이야기",x[3]),row("추천 이유",x[4]),row("걱정",x[5]),row("필요한 것",x[6]),link(x[7]));m.append(c)});
+ if(!r.length)m.append(h("section","c w",h("div","k","특별편 후보"),h("p","s2","아직 정리하는 중이에요.")));
+ if((d.hold||[]).length){const c=h("section","c w",h("div","k","보류한 것"));for(const x of d.hold)c.append(h("div","hl",h("b","",x[0]),h("span","s2",x[1])));m.append(c)}
+ if((d.rule||[]).length){const c=h("section","c w",h("div","k","특별편 고르는 기준"));for(const x of d.rule)c.append(h("div","li",x));m.append(c)}
+ for(const x of d.trial||[]){const c=h("section","c w",h("div","k","시험 · "+x[0]),h("div","big",x[1]));for(const y of x[2])c.append(h("div","li",y));if(x[3])c.append(h("p","s2 jd",x[3]));m.append(c)}
+}
+(async()=>{const p=location.hash.slice(1).split("&").find(x=>x.startsWith("p="));
+ if(!p){m.className="";m.append(h("div","empty",'아직 자료가 없어요. 텔레그램에서 "현황"이라고 보내면 버튼이 와요.'));return}
+ try{draw(await unpack(p.slice(2)))}catch(e){m.replaceChildren(h("div","empty",'화면을 열지 못했어요. "현황"을 다시 보내 주세요.'));m.className=""}})();
+</script></body></html>
