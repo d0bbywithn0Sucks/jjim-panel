@@ -37,6 +37,7 @@ body{font-family:P,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif
 .ai{display:grid;grid-template-columns:62px 1fr;gap:10px;padding-top:11px}.ai i{font-style:normal;font-weight:700;color:#C6F432;font-size:14.5px;line-height:1.45}.ai i.late{color:#ff8a80}.ai b{display:block;font-weight:700;font-size:15.5px;line-height:1.35}.ai .s2{color:#c3c8d1;font-size:13.5px}
 .tn{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:center;padding-top:8px;text-align:center;font-size:14px;font-weight:600}.tn b{text-align:left;font-weight:700}.tn span{background:#343943;border-radius:10px;padding:7px 4px}.tn span.me{background:#C6F432;color:#12160a;font-weight:700}.hd2 span{background:none;color:#c3c8d1;padding:0}
 .empty{padding:70px 16px;text-align:center;color:#c3c8d1;line-height:1.6}
+.research-card .ai>div{min-width:0;overflow-wrap:anywhere}.research-card .ai .s2{display:block;line-height:1.4;margin-top:3px}.research-card .ai{grid-template-columns:48px minmax(0,1fr);gap:10px}
 </style></head><body><div class="hd"><h1>찜먹 현황</h1><span id="at"></span></div><main id="m" class="g"></main>
 <script>
 "use strict";
@@ -71,7 +72,21 @@ function specialRow(x){const [label,tone]=specialBadge(x),name=String(x[0]||""),
 
 function draw(d){
  document.getElementById("at").textContent=d.at+" 기준";
+
  const t=d.todo||[],now=t[0];
+ // Historical research uses ISO date(s). Its rows are findings, not actionable todos.
+ if(/^\d{4}-\d{2}-\d{2}(?: → \d{4}-\d{2}-\d{2})?$/.test(String(d.at||""))){
+  const cats=t.filter(x=>String(x[1]||"").startsWith("쇼츠 조사 "));
+  const other=t.filter(x=>!String(x[1]||"").startsWith("쇼츠 조사 "));
+  function researchCard(title,rows){
+   const c=h("section","c w research-card",h("div","k",title));
+   for(const x of rows)c.append(h("div","ai research-row",h("i","",x[0]),h("div","",h("b","",x[1]),x[2]?h("span","s2",x[2]):null)));
+   m.append(c)
+  }
+  if(cats.length)researchCard("쇼츠 유형별 조사 · 후보",cats);
+  researchCard("경쟁 및 기타 조사 기록",other);
+  return
+ }
  const top=h("section","c w now"+(now&&now[3]?" red":""),h("div","k",!now?"내가 할 일":now[0]==="지금"?"지금 할 일":"다음 할 일 · "+now[0]),h("h2","",now?now[1]:"지금은 없어요"),now&&now[2]?h("p","",now[2]):null);
  if(t.length>1){const n=h("div","nx");for(const x of t.slice(1))n.append(h("span","",x[0]),h("span","",x[1]));top.append(n)}
  m.append(top);
